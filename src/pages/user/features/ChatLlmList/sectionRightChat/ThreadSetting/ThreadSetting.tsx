@@ -76,8 +76,8 @@ const ThreadSetting = ({
 
     const [agentMinBudgetTokens, setAgentMinBudgetTokens] = useState<number>(validatedMinTokens);
     const [agentMaxBudgetTokens, setAgentMaxBudgetTokens] = useState<number>(validatedMaxTokens);
-    const [agentMinNumberOfIterations, setAgentMinNumberOfIterations] = useState<number>(validatedMinIter);
-    const [agentMaxNumberOfIterations, setAgentMaxNumberOfIterations] = useState<number>(validatedMaxIter);
+    const [agentMinNumberOfIterations] = useState<number>(validatedMinIter);
+    const [agentMaxNumberOfIterations] = useState<number>(validatedMaxIter);
     const loadedActionLimit = Math.min(500, Math.max(1, Math.round(Number(threadSetting.agentContextActionLimit) || 100)));
     const loadedSummaryCount = Math.min(50, Math.max(1, Math.round(Number(threadSetting.agentContextSummaryCount) || 10)));
     const loadedMessagesPerSummary = Math.min(50, Math.max(1, Math.round(Number(threadSetting.agentContextMessagesPerSummary) || 10)));
@@ -85,18 +85,12 @@ const ThreadSetting = ({
         128_000,
         Math.max(512, Math.round(Number(threadSetting.agentScriptMaxTokens) || 8192))
     );
-    const [agentContextActionLimit, setAgentContextActionLimit] = useState<number>(loadedActionLimit);
-    const [agentContextSummaryCount, setAgentContextSummaryCount] = useState<number>(loadedSummaryCount);
-    const [agentContextMessagesPerSummary, setAgentContextMessagesPerSummary] = useState<number>(loadedMessagesPerSummary);
-    const [agentScriptMaxTokens, setAgentScriptMaxTokens] = useState<number>(loadedScriptMaxTokens);
+    const [agentContextActionLimit] = useState<number>(loadedActionLimit);
+    const [agentContextSummaryCount] = useState<number>(loadedSummaryCount);
+    const [agentContextMessagesPerSummary] = useState<number>(loadedMessagesPerSummary);
+    const [agentScriptMaxTokens] = useState<number>(loadedScriptMaxTokens);
     const [minBudgetTokensInput, setMinBudgetTokensInput] = useState<string>(validatedMinTokens.toString());
     const [maxBudgetTokensInput, setMaxBudgetTokensInput] = useState<string>(validatedMaxTokens.toString());
-    const [minIterationsInput, setMinIterationsInput] = useState<string>(validatedMinIter.toString());
-    const [maxIterationsInput, setMaxIterationsInput] = useState<string>(validatedMaxIter.toString());
-    const [contextActionLimitInput, setContextActionLimitInput] = useState<string>(loadedActionLimit.toString());
-    const [contextSummaryCountInput, setContextSummaryCountInput] = useState<string>(loadedSummaryCount.toString());
-    const [contextMessagesPerSummaryInput, setContextMessagesPerSummaryInput] = useState<string>(loadedMessagesPerSummary.toString());
-    const [scriptMaxTokensInput, setScriptMaxTokensInput] = useState<string>(loadedScriptMaxTokens.toString());
 
     // Opencode settings (MCP toggle; model is same as thread aiModel)
     const [opencodeMcpEnabled, setOpencodeMcpEnabled] = useState<boolean>(
@@ -301,7 +295,7 @@ const ThreadSetting = ({
                                     onChange={(e) => setMaxTokens(parseInt(e.target.value) || 4096)}
                                     className="mt-1 block w-full border border-zinc-700 rounded-sm shadow-sm p-1 lg:p-2"
                                 />
-                                <p className="mt-1 text-xs text-zinc-400">Maximum tokens for chat replies. Agent-generated scripts use Script max tokens in Agent settings.</p>
+                                <p className="mt-1 text-xs text-zinc-400">Maximum tokens for chat replies.</p>
                             </div>
 
                             {/* field -> chatLlmTemperature */}
@@ -381,12 +375,12 @@ const ThreadSetting = ({
                                                     trigger={['hover', 'click']}
                                                     overlay={
                                                         <span className="text-zinc-100 bg-zinc-900 rounded-md p-2 inline-block max-w-xs">
-                                                            Agent: background loop with per-instance memory, goals, and access to notes, tasks, life events, and info vault. Poll for live updates.
+                                                            A LangChain agent with tools for notes, tasks, life events, info vault, memory, and script execution.
                                                         </span>
                                                     }
                                                 >
                                                     <span className="inline-block">
-                                                        Agent
+                                                        Agent (LangChain)
                                                         <LucideInfo
                                                             className="w-4 h-4 ml-1 inline-block"
                                                             style={{
@@ -494,7 +488,7 @@ const ThreadSetting = ({
                                                 trigger={['hover', 'click']}
                                                 overlay={
                                                     <span className="text-zinc-100 bg-zinc-900 rounded-md p-2 inline-block max-w-xs">
-                                                        Hard stop when total tokens reach this. Range 1–1,000,000.
+                                                        Hard stop when total tokens reach this. Range 1–1,000,000. Must be ≥ min.
                                                     </span>
                                                 }
                                             >
@@ -524,264 +518,6 @@ const ThreadSetting = ({
                                                     setAgentMaxBudgetTokens(1_000_000);
                                                 } else {
                                                     setMaxBudgetTokensInput(String(agentMaxBudgetTokens));
-                                                }
-                                            }}
-                                            className="mt-1 block w-full rounded-md border border-zinc-700 px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm text-zinc-300 mb-1">
-                                            Min iterations
-                                            <Tooltip
-                                                placement="top"
-                                                trigger={['hover', 'click']}
-                                                overlay={
-                                                    <span className="text-zinc-100 bg-zinc-900 rounded-md p-2 inline-block max-w-xs">
-                                                        Soft floor of agent loop ticks. Range 1–100.
-                                                    </span>
-                                                }
-                                            >
-                                                <LucideInfo
-                                                    className="w-4 h-4 ml-1 inline-block"
-                                                    style={{ position: 'relative', top: '-0.5px', left: '1px' }}
-                                                />
-                                            </Tooltip>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            value={minIterationsInput}
-                                            onChange={(e) => {
-                                                const v = e.target.value;
-                                                setMinIterationsInput(v);
-                                                if (v !== '') {
-                                                    const n = parseInt(v, 10);
-                                                    if (!Number.isNaN(n)) {
-                                                        setAgentMinNumberOfIterations(Math.max(1, Math.min(100, n)));
-                                                    }
-                                                }
-                                            }}
-                                            onBlur={() => {
-                                                if (minIterationsInput === '') {
-                                                    setMinIterationsInput('1');
-                                                    setAgentMinNumberOfIterations(1);
-                                                } else {
-                                                    setMinIterationsInput(String(agentMinNumberOfIterations));
-                                                }
-                                            }}
-                                            className="mt-1 block w-full rounded-md border border-zinc-700 px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm text-zinc-300 mb-1">
-                                            Max iterations
-                                            <Tooltip
-                                                placement="top"
-                                                trigger={['hover', 'click']}
-                                                overlay={
-                                                    <span className="text-zinc-100 bg-zinc-900 rounded-md p-2 inline-block max-w-xs">
-                                                        Hard stop of agent loop ticks. Range 1–100.
-                                                    </span>
-                                                }
-                                            >
-                                                <LucideInfo
-                                                    className="w-4 h-4 ml-1 inline-block"
-                                                    style={{ position: 'relative', top: '-0.5px', left: '1px' }}
-                                                />
-                                            </Tooltip>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            value={maxIterationsInput}
-                                            onChange={(e) => {
-                                                const v = e.target.value;
-                                                setMaxIterationsInput(v);
-                                                if (v !== '') {
-                                                    const n = parseInt(v, 10);
-                                                    if (!Number.isNaN(n)) {
-                                                        setAgentMaxNumberOfIterations(Math.max(1, Math.min(100, n)));
-                                                    }
-                                                }
-                                            }}
-                                            onBlur={() => {
-                                                if (maxIterationsInput === '') {
-                                                    setMaxIterationsInput('100');
-                                                    setAgentMaxNumberOfIterations(100);
-                                                } else {
-                                                    setMaxIterationsInput(String(agentMaxNumberOfIterations));
-                                                }
-                                            }}
-                                            className="mt-1 block w-full rounded-md border border-zinc-700 px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm text-zinc-300 mb-1">
-                                            Actions to pass
-                                            <Tooltip
-                                                placement="top"
-                                                trigger={['hover', 'click']}
-                                                overlay={
-                                                    <span className="text-zinc-100 bg-zinc-900 rounded-md p-2 inline-block max-w-xs">
-                                                        Recent chat/tool actions kept raw in the agent prompt. Range 1–500. Older actions are summarized.
-                                                    </span>
-                                                }
-                                            >
-                                                <LucideInfo
-                                                    className="w-4 h-4 ml-1 inline-block"
-                                                    style={{ position: 'relative', top: '-0.5px', left: '1px' }}
-                                                />
-                                            </Tooltip>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            value={contextActionLimitInput}
-                                            onChange={(e) => {
-                                                const v = e.target.value;
-                                                setContextActionLimitInput(v);
-                                                if (v !== '') {
-                                                    const n = parseInt(v, 10);
-                                                    if (!Number.isNaN(n)) {
-                                                        setAgentContextActionLimit(Math.max(1, Math.min(500, n)));
-                                                    }
-                                                }
-                                            }}
-                                            onBlur={() => {
-                                                if (contextActionLimitInput === '') {
-                                                    setContextActionLimitInput('100');
-                                                    setAgentContextActionLimit(100);
-                                                } else {
-                                                    setContextActionLimitInput(String(agentContextActionLimit));
-                                                }
-                                            }}
-                                            className="mt-1 block w-full rounded-md border border-zinc-700 px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm text-zinc-300 mb-1">
-                                            Summaries to pass
-                                            <Tooltip
-                                                placement="top"
-                                                trigger={['hover', 'click']}
-                                                overlay={
-                                                    <span className="text-zinc-100 bg-zinc-900 rounded-md p-2 inline-block max-w-xs">
-                                                        How many rolling summaries to keep in the prompt. Range 1–50. Older summaries fold into one global summary.
-                                                    </span>
-                                                }
-                                            >
-                                                <LucideInfo
-                                                    className="w-4 h-4 ml-1 inline-block"
-                                                    style={{ position: 'relative', top: '-0.5px', left: '1px' }}
-                                                />
-                                            </Tooltip>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            value={contextSummaryCountInput}
-                                            onChange={(e) => {
-                                                const v = e.target.value;
-                                                setContextSummaryCountInput(v);
-                                                if (v !== '') {
-                                                    const n = parseInt(v, 10);
-                                                    if (!Number.isNaN(n)) {
-                                                        setAgentContextSummaryCount(Math.max(1, Math.min(50, n)));
-                                                    }
-                                                }
-                                            }}
-                                            onBlur={() => {
-                                                if (contextSummaryCountInput === '') {
-                                                    setContextSummaryCountInput('10');
-                                                    setAgentContextSummaryCount(10);
-                                                } else {
-                                                    setContextSummaryCountInput(String(agentContextSummaryCount));
-                                                }
-                                            }}
-                                            className="mt-1 block w-full rounded-md border border-zinc-700 px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm text-zinc-300 mb-1">
-                                            Messages per summary
-                                            <Tooltip
-                                                placement="top"
-                                                trigger={['hover', 'click']}
-                                                overlay={
-                                                    <span className="text-zinc-100 bg-zinc-900 rounded-md p-2 inline-block max-w-xs">
-                                                        How many older actions are compacted into each rolling summary. Range 1–50.
-                                                    </span>
-                                                }
-                                            >
-                                                <LucideInfo
-                                                    className="w-4 h-4 ml-1 inline-block"
-                                                    style={{ position: 'relative', top: '-0.5px', left: '1px' }}
-                                                />
-                                            </Tooltip>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            value={contextMessagesPerSummaryInput}
-                                            onChange={(e) => {
-                                                const v = e.target.value;
-                                                setContextMessagesPerSummaryInput(v);
-                                                if (v !== '') {
-                                                    const n = parseInt(v, 10);
-                                                    if (!Number.isNaN(n)) {
-                                                        setAgentContextMessagesPerSummary(Math.max(1, Math.min(50, n)));
-                                                    }
-                                                }
-                                            }}
-                                            onBlur={() => {
-                                                if (contextMessagesPerSummaryInput === '') {
-                                                    setContextMessagesPerSummaryInput('10');
-                                                    setAgentContextMessagesPerSummary(10);
-                                                } else {
-                                                    setContextMessagesPerSummaryInput(String(agentContextMessagesPerSummary));
-                                                }
-                                            }}
-                                            className="mt-1 block w-full rounded-md border border-zinc-700 px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm text-zinc-300 mb-1">
-                                            Script max tokens
-                                            <Tooltip
-                                                placement="top"
-                                                trigger={['hover', 'click']}
-                                                overlay={
-                                                    <span className="text-zinc-100 bg-zinc-900 rounded-md p-2 inline-block max-w-xs">
-                                                        Per-call limit when generating a script file. Raise this if scripts are cut off and fail when executed. Range 512–128,000. Default 8,192. Auto-scale stays within this value and never exceeds it.
-                                                    </span>
-                                                }
-                                            >
-                                                <LucideInfo
-                                                    className="w-4 h-4 ml-1 inline-block"
-                                                    style={{ position: 'relative', top: '-0.5px', left: '1px' }}
-                                                />
-                                            </Tooltip>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            value={scriptMaxTokensInput}
-                                            onChange={(e) => {
-                                                const v = e.target.value;
-                                                setScriptMaxTokensInput(v);
-                                                if (v !== '') {
-                                                    const n = parseInt(v, 10);
-                                                    if (!Number.isNaN(n)) {
-                                                        setAgentScriptMaxTokens(Math.max(512, Math.min(128_000, n)));
-                                                    }
-                                                }
-                                            }}
-                                            onBlur={() => {
-                                                if (scriptMaxTokensInput === '') {
-                                                    setScriptMaxTokensInput('8192');
-                                                    setAgentScriptMaxTokens(8192);
-                                                } else {
-                                                    setScriptMaxTokensInput(String(agentScriptMaxTokens));
                                                 }
                                             }}
                                             className="mt-1 block w-full rounded-md border border-zinc-700 px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
